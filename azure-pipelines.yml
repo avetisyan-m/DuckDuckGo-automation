@@ -6,7 +6,6 @@ pool:
 
 strategy:
   matrix:
-
     Python311:
       python.version: '3.11'
 
@@ -16,27 +15,27 @@ steps:
     versionSpec: '$(python.version)'
   displayName: 'Use Python $(python.version)'
 
+# The test project lives in the DuckDuckGo/ folder, so run from there.
+# "set -e" makes the step fail on the first failing command, not just the last one.
 - script: |
+    set -e
     python -m pip install --upgrade pip
-    pip install pytest-html
     pip install -r requirements.txt
-    pip install pytest pytest-azurepipelines allure-pytest
-    npm install -g allure-commandline
+  workingDirectory: DuckDuckGo
   displayName: 'Install Dependencies'
 
-- script: |
-    pytest --alluredir=**/allure-results
-  
+- script: pytest --junitxml=test-results/TEST-results.xml --alluredir=allure-results
+  workingDirectory: DuckDuckGo
   displayName: 'Run Tests'
 
 - task: PublishTestResults@2
   inputs:
     testResultsFormat: 'JUnit'
-    testResultsFiles: '**/TEST-*.xml'
-  condition: always() 
-    
+    testResultsFiles: '$(System.DefaultWorkingDirectory)/DuckDuckGo/test-results/TEST-*.xml'
+  condition: always()
+
 - task: PublishAllureReport@1
   inputs:
     allureVersion: '2.25.0'
-    testResultsDir: '**/allure-results'
-  condition: always() 
+    testResultsDir: '$(System.DefaultWorkingDirectory)/DuckDuckGo/allure-results'
+  condition: always()
